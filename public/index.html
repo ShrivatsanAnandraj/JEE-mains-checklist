@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JEE Main 2027 — Important Chapters & Topics Checklist</title>
+  <title>JEE Main 2027 — Chapter-wise Checklist</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -13,32 +13,69 @@
   <!-- Decorative booklet-style soft mint circle -->
   <div class="bg-orb" aria-hidden="true"></div>
 
-  <!-- Passcode Gate Screen -->
-  <div id="gate-screen" class="gate-screen">
+  <!-- Login / Create Account Screen -->
+  <div id="auth-screen" class="gate-screen">
     <div class="gate-card">
       <div class="pill-badge">JEE MAIN 2027</div>
-      <h1 class="gate-title">Important Chapters<br />&amp; Topics</h1>
+      <h1 class="gate-title">Important Chapters<br />Checklist</h1>
       <p class="gate-subtitle">
-        Personal revision checklist for Physics, Chemistry, and Mathematics.
-        Enter the access code to open your tracker.
+        Track all 87 chapters across Physics, Chemistry, and Mathematics.
+        Sign in or create an account to save your progress permanently.
       </p>
 
-      <form id="gate-form" class="gate-form" autocomplete="off">
-        <label for="access-code-input" class="gate-label">Access Code</label>
-        <div class="gate-input-row">
+      <div class="auth-switch" role="tablist" aria-label="Authentication mode">
+        <button type="button" class="auth-tab active" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
+        <button type="button" class="auth-tab" data-auth-mode="register" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="gate-form" autocomplete="on">
+        <div class="field-group">
+          <label for="auth-username" class="gate-label">Username</label>
           <input
-            id="access-code-input"
-            type="password"
-            inputmode="numeric"
-            maxlength="8"
-            placeholder="Enter code"
+            id="auth-username"
+            name="username"
+            type="text"
+            minlength="3"
+            maxlength="32"
+            placeholder="Enter username"
+            autocomplete="username"
             required
             autofocus
           />
-          <button type="submit" id="gate-submit-btn" class="btn-primary">Unlock</button>
         </div>
-        <p id="gate-error" class="gate-error" role="alert" hidden></p>
+
+        <div class="field-group">
+          <label for="auth-password" class="gate-label">Password</label>
+          <input
+            id="auth-password"
+            name="password"
+            type="password"
+            minlength="4"
+            maxlength="100"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <div class="field-group" id="confirm-password-group" hidden>
+          <label for="auth-confirm" class="gate-label">Confirm Password</label>
+          <input
+            id="auth-confirm"
+            name="confirm"
+            type="password"
+            minlength="4"
+            maxlength="100"
+            placeholder="Re-enter password"
+            autocomplete="new-password"
+          />
+        </div>
+
+        <button type="submit" id="auth-submit-btn" class="btn-primary btn-full">Log In</button>
+        <p id="auth-error" class="gate-error" role="alert" hidden></p>
       </form>
+
+      <div class="gate-credit">Developed by <strong>Shrivatsan Anandraj</strong></div>
     </div>
   </div>
 
@@ -49,7 +86,7 @@
       <div class="topbar-inner">
         <button class="brand" id="brand-home-btn" type="button" aria-label="Go to Overview">
           <span class="brand-badge">JEE MAIN 2027</span>
-          <span class="brand-title">Topics Checklist</span>
+          <span class="brand-title">Chapters Checklist</span>
         </button>
 
         <nav class="nav-tabs" aria-label="Subject Navigation">
@@ -59,17 +96,17 @@
           <button class="nav-tab" data-view="physics" type="button">
             <span class="dot dot-physics"></span>
             <span>Physics</span>
-            <span class="nav-count" id="nav-count-physics">0/119</span>
+            <span class="nav-count" id="nav-count-physics">0/32</span>
           </button>
           <button class="nav-tab" data-view="chemistry" type="button">
             <span class="dot dot-chemistry"></span>
             <span>Chemistry</span>
-            <span class="nav-count" id="nav-count-chemistry">0/142</span>
+            <span class="nav-count" id="nav-count-chemistry">0/26</span>
           </button>
           <button class="nav-tab" data-view="mathematics" type="button">
             <span class="dot dot-mathematics"></span>
             <span>Mathematics</span>
-            <span class="nav-count" id="nav-count-mathematics">0/65</span>
+            <span class="nav-count" id="nav-count-mathematics">0/29</span>
           </button>
         </nav>
 
@@ -78,8 +115,9 @@
             <span class="sync-dot"></span>
             <span id="sync-text">Saved</span>
           </div>
-          <button id="lock-btn" class="btn-ghost" type="button" title="Lock checklist">
-            Lock
+          <div class="user-pill" id="user-pill" title="Signed in user">@user</div>
+          <button id="logout-btn" class="btn-ghost" type="button" title="Log out">
+            Log Out
           </button>
         </div>
       </div>
@@ -91,9 +129,9 @@
       <section id="view-overview" class="view-section">
         <div class="hero-block">
           <div class="pill-badge">JEE MAIN 2027</div>
-          <h1 class="hero-title">Important Chapters &amp; Topics</h1>
+          <h1 class="hero-title">Important Chapters</h1>
           <p class="hero-subtitle">
-            Track your preparation across all <strong>87 chapters</strong> and <strong>326 topics</strong> in Physics, Chemistry, and Mathematics with <strong>Theory</strong>, <strong>PYQ's</strong>, and <strong>Revise</strong> checklists.
+            Chapter-wise checklist across all <strong>87 chapters</strong> in Physics, Chemistry, and Mathematics with <strong>Theory</strong>, <strong>PYQ's</strong>, and <strong>Revise</strong> tracking.
           </p>
         </div>
 
@@ -101,22 +139,22 @@
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Theory Done</div>
-            <div class="stat-value"><span id="ov-theory-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="stat-value"><span id="ov-theory-done">0</span> <span class="stat-total">/ 87</span></div>
             <div class="progress-track"><div id="ov-theory-bar" class="progress-fill fill-navy"></div></div>
           </div>
           <div class="stat-card">
             <div class="stat-label">PYQ's Solved</div>
-            <div class="stat-value"><span id="ov-pyqs-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="stat-value"><span id="ov-pyqs-done">0</span> <span class="stat-total">/ 87</span></div>
             <div class="progress-track"><div id="ov-pyqs-bar" class="progress-fill fill-teal"></div></div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Revised</div>
-            <div class="stat-value"><span id="ov-revise-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="stat-value"><span id="ov-revise-done">0</span> <span class="stat-total">/ 87</span></div>
             <div class="progress-track"><div id="ov-revise-bar" class="progress-fill fill-amber"></div></div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Fully Completed</div>
-            <div class="stat-value"><span id="ov-all-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="stat-value"><span id="ov-all-done">0</span> <span class="stat-total">/ 87</span></div>
             <div class="progress-track"><div id="ov-all-bar" class="progress-fill fill-orange"></div></div>
           </div>
         </div>
@@ -126,7 +164,6 @@
           <div class="overview-table-header">
             <span>SUBJECT</span>
             <span class="col-num">CHAPTERS</span>
-            <span class="col-num">TOPICS</span>
             <span class="col-progress">CHECKLIST PROGRESS</span>
             <span class="col-action"></span>
           </div>
@@ -134,33 +171,32 @@
           <div class="overview-table-footer">
             <span class="total-label">TOTAL</span>
             <span class="col-num total-num">87</span>
-            <span class="col-num total-num">326</span>
             <span class="col-progress total-pct" id="ov-total-pct">0% overall</span>
             <span class="col-action"></span>
           </div>
         </div>
       </section>
 
-      <!-- Subject Checklist Page (reused for Physics / Chemistry / Mathematics) -->
+      <!-- Subject Chapter Checklist Page (reused for Physics / Chemistry / Mathematics) -->
       <section id="view-subject" class="view-section" hidden>
         <div class="subject-header-card" id="subject-header-card">
           <div class="subject-header-top">
             <div>
-              <div class="subject-kicker" id="subject-kicker">JEE MAIN 2027 · CHECKLIST</div>
+              <div class="subject-kicker" id="subject-kicker">JEE MAIN 2027 · CHAPTER CHECKLIST</div>
               <h1 class="subject-title" id="subject-title">Physics</h1>
             </div>
             <div class="subject-metrics">
               <div class="metric-chip">
                 <span class="metric-label">Theory</span>
-                <strong id="sub-theory-count">0 / 119</strong>
+                <strong id="sub-theory-count">0 / 32</strong>
               </div>
               <div class="metric-chip">
                 <span class="metric-label">PYQ's</span>
-                <strong id="sub-pyqs-count">0 / 119</strong>
+                <strong id="sub-pyqs-count">0 / 32</strong>
               </div>
               <div class="metric-chip">
                 <span class="metric-label">Revise</span>
-                <strong id="sub-revise-count">0 / 119</strong>
+                <strong id="sub-revise-count">0 / 32</strong>
               </div>
             </div>
           </div>
@@ -178,18 +214,13 @@
           <div class="search-wrap">
             <input
               type="search"
-              id="topic-search"
-              placeholder="Search topic or chapter..."
-              aria-label="Search topics"
+              id="chapter-search"
+              placeholder="Search chapter..."
+              aria-label="Search chapters"
             />
           </div>
 
-          <div class="control-group" role="group" aria-label="View mode">
-            <button type="button" class="seg-btn active" data-mode="chapter">By Chapter</button>
-            <button type="button" class="seg-btn" data-mode="numbered">By Number (1–N)</button>
-          </div>
-
-          <div class="control-group" role="group" aria-label="Filter topics">
+          <div class="control-group" role="group" aria-label="Filter chapters">
             <button type="button" class="filter-btn active" data-filter="all">All</button>
             <button type="button" class="filter-btn" data-filter="pending">Pending</button>
             <button type="button" class="filter-btn" data-filter="completed">Completed</button>
@@ -198,11 +229,12 @@
           </div>
         </div>
 
-        <!-- Checklist Table -->
+        <!-- Chapter Checklist Table -->
         <div class="checklist-card" id="checklist-card">
           <div class="checklist-head" id="checklist-head">
             <div class="col-no">#</div>
-            <div class="col-topic">Topic</div>
+            <div class="col-topic">Chapter</div>
+            <div class="col-meta">Class · Wt.</div>
             <div class="col-checks">
               <span>Theory</span>
               <span>PYQ's</span>
@@ -213,6 +245,14 @@
         </div>
       </section>
     </main>
+
+    <!-- Site Footer -->
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>JEE Main 2027 Chapter-wise Checklist</span>
+        <span class="footer-credit">Developed by <strong>Shrivatsan Anandraj</strong></span>
+      </div>
+    </footer>
   </div>
 
   <script src="/data/syllabus.js"></script>

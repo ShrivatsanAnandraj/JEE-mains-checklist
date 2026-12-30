@@ -1,29 +1,41 @@
 (() => {
-  const SESSION_CODE_KEY = "jee2027_session_code";
-  const LOCAL_PROGRESS_KEY = "jee2027_progress_v1";
-
+  const TOKEN_KEY = "jee2027_auth_token";
+  const USER_KEY = "jee2027_auth_user";
   const SUBJECT_KEYS = ["physics", "chemistry", "mathematics"];
 
   const state = {
-    accessCode: sessionStorage.getItem(SESSION_CODE_KEY) || "",
+    token: localStorage.getItem(TOKEN_KEY) || "",
+    user: (() => {
+      try {
+        return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+      } catch {
+        return null;
+      }
+    })(),
+    authMode: "login", // "login" | "register"
     currentView: "overview",
-    viewMode: "chapter", // "chapter" | "numbered"
-    filter: "all",       // "all" | "pending" | "completed" | "XI" | "XII"
+    filter: "all",
     search: "",
     storageMode: "local",
-    progress: {}         // { "physics-1": { theory: bool, pyqs: bool, revise: bool } }
+    progress: {} // { "physics-1": { theory: bool, pyqs: bool, revise: bool } }
   };
 
   // DOM refs
-  const gateScreen = document.getElementById("gate-screen");
-  const gateForm = document.getElementById("gate-form");
-  const gateInput = document.getElementById("access-code-input");
-  const gateError = document.getElementById("gate-error");
-  const appShell = document.getElementById("app-shell");
+  const authScreen = document.getElementById("auth-screen");
+  const authTabs = Array.from(document.querySelectorAll(".auth-tab"));
+  const authForm = document.getElementById("auth-form");
+  const authUsername = document.getElementById("auth-username");
+  const authPassword = document.getElementById("auth-password");
+  const confirmGroup = document.getElementById("confirm-password-group");
+  const authConfirm = document.getElementById("auth-confirm");
+  const authSubmitBtn = document.getElementById("auth-submit-btn");
+  const authError = document.getElementById("auth-error");
 
+  const appShell = document.getElementById("app-shell");
   const brandHomeBtn = document.getElementById("brand-home-btn");
   const navTabs = Array.from(document.querySelectorAll(".nav-tab"));
-  const lockBtn = document.getElementById("lock-btn");
+  const userPill = document.getElementById("user-pill");
+  const logoutBtn = document.getElementById("logout-btn");
   const syncPill = document.getElementById("sync-pill");
   const syncText = document.getElementById("sync-text");
 
@@ -39,12 +51,11 @@
   const subjectProgressFill = document.getElementById("subject-progress-fill");
   const subjectProgressPct = document.getElementById("subject-progress-pct");
 
-  const topicSearchInput = document.getElementById("topic-search");
-  const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
+  const chapterSearchInput = document.getElementById("chapter-search");
   const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
   const checklistBody = document.getElementById("checklist-body");
 
-  function topicId(subjectKey, rank) {
+  function chapterId(subjectKey, rank) {
     return `${subjectKey}-${rank}`;
   }
 
@@ -57,23 +68,6 @@
     };
   }
 
-  function saveLocalMirror() {
-    try {
-      localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(state.progress));
-    } catch {
-      // ignore quota issues
-    }
-  }
-
-  function loadLocalMirror() {
-    try {
-      const raw = localStorage.getItem(LOCAL_PROGRESS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  }
-
   function setSyncState(mode, label) {
     syncPill.classList.remove("saving", "error");
     if (mode === "saving") syncPill.classList.add("saving");
@@ -81,42 +75,62 @@
     syncText.textContent = label;
   }
 
-  function getAllSubjectTopics(subjectKey) {
-    const subject = window.SYLLABUS_DATA[subjectKey];
-    const flat = [];
-    for (const ch of subject.chapters) {
-      for (const t of ch.topics) {
-        flat.push({
-          id: topicId(subjectKey, t.rank),
-          rank: t.rank,
-          name: t.name,
-          chapterRank: ch.rank,
-          chapterName: ch.name,
-          cls: ch.cls,
-          weightage: ch.weightage
-        });
-      }
-    }
-    return flat;
+  function showAuthError(msg) {
+    authError.textContent = msg;
+    authError.hidden = false;
+    authForm.classList.remove("shake");
+    void authForm.offsetWidth;
+    authForm.classList.add("shake");
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    authTabs.forEach((btn) => {
+      const active = btn.dataset.authMode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const isRegister = mode === "register";
+    confirmGroup.hidden = !isRegister;
+    authConfirm.required = isRegister;
+    authPassword.autocomplete = isRegister ? "new-password" : "current-password";
+    authSubmitBtn.textContent = isRegister ? "Create Account" : "Log In";
+    authError.hidden = true;
+  }
+
+  function saveSession(token, user) {
+    state.token = token;
+    state.user = user;
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  }
+
+  function clearSession() {
+    state.token = "";
+    state.user = null;
+    state.progress = {};
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
   }
 
   function computeSubjectStats(subjectKey) {
-    const topics = getAllSubjectTopics(subjectKey);
+    const chapters = window.SYLLABUS_DATA[subjectKey].chapters;
     let theory = 0;
     let pyqs = 0;
     let revise = 0;
     let allDone = 0;
     let totalChecks = 0;
 
-    for (const t of topics) {
-      const e = getEntry(t.id);
+    for (const ch of chapters) {
+      const e = getEntry(chapterId(subjectKey, ch.rank));
       if (e.theory) { theory++; totalChecks++; }
       if (e.pyqs) { pyqs++; totalChecks++; }
       if (e.revise) { revise++; totalChecks++; }
       if (e.theory && e.pyqs && e.revise) allDone++;
     }
 
-    const total = topics.length;
+    const total = chapters.length;
     const pct = total > 0 ? Math.round((totalChecks / (total * 3)) * 100) : 0;
 
     return { total, theory, pyqs, revise, allDone, totalChecks, pct };
@@ -136,7 +150,7 @@
     let totalRevise = 0;
     let totalAllDone = 0;
     let totalChecks = 0;
-    let totalTopics = 0;
+    let totalChapters = 0;
 
     const rowsHtml = SUBJECT_KEYS.map((key) => {
       const sub = window.SYLLABUS_DATA[key];
@@ -146,7 +160,7 @@
       totalRevise += st.revise;
       totalAllDone += st.allDone;
       totalChecks += st.totalChecks;
-      totalTopics += st.total;
+      totalChapters += st.total;
 
       const fillClass =
         key === "physics" ? "fill-navy" : key === "chemistry" ? "fill-teal" : "fill-orange";
@@ -157,7 +171,6 @@
             <span class="dot dot-${key}"></span>
             <span>${sub.name}</span>
           </div>
-          <div class="col-num">${sub.totalChapters}</div>
           <div class="col-num">${st.total}</div>
           <div class="ov-prog-wrap">
             <div class="ov-prog-meta">
@@ -177,7 +190,7 @@
 
     const setPct = (done, idCount, idBar) => {
       document.getElementById(idCount).textContent = done;
-      const pct = totalTopics > 0 ? Math.round((done / totalTopics) * 100) : 0;
+      const pct = totalChapters > 0 ? Math.round((done / totalChapters) * 100) : 0;
       document.getElementById(idBar).style.width = `${pct}%`;
     };
 
@@ -186,7 +199,7 @@
     setPct(totalRevise, "ov-revise-done", "ov-revise-bar");
     setPct(totalAllDone, "ov-all-done", "ov-all-bar");
 
-    const overallPct = totalTopics > 0 ? Math.round((totalChecks / (totalTopics * 3)) * 100) : 0;
+    const overallPct = totalChapters > 0 ? Math.round((totalChecks / (totalChapters * 3)) * 100) : 0;
     document.getElementById("ov-total-pct").textContent = `${overallPct}% overall`;
   }
 
@@ -203,31 +216,13 @@
     const sub = window.SYLLABUS_DATA[subjectKey];
     const st = computeSubjectStats(subjectKey);
 
-    subjectKicker.textContent = `JEE MAIN 2027 · ${sub.totalChapters} CHAPTERS · ${st.total} TOPICS`;
+    subjectKicker.textContent = `JEE MAIN 2027 · ${st.total} CHAPTERS`;
     subjectTitle.textContent = sub.name;
     subTheoryCount.textContent = `${st.theory} / ${st.total}`;
     subPyqsCount.textContent = `${st.pyqs} / ${st.total}`;
     subReviseCount.textContent = `${st.revise} / ${st.total}`;
     subjectProgressFill.style.width = `${st.pct}%`;
     subjectProgressPct.textContent = `${st.pct}%`;
-  }
-
-  function matchesFilter(topic) {
-    const e = getEntry(topic.id);
-    const isAllDone = e.theory && e.pyqs && e.revise;
-
-    if (state.filter === "completed" && !isAllDone) return false;
-    if (state.filter === "pending" && isAllDone) return false;
-    if (state.filter === "XI" && !topic.cls.includes("XI")) return false;
-    if (state.filter === "XII" && !topic.cls.includes("XII")) return false;
-
-    if (state.search.trim()) {
-      const q = state.search.trim().toLowerCase();
-      const hay = `${topic.name} ${topic.chapterName} ${topic.rank}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-
-    return true;
   }
 
   function escapeHtml(str) {
@@ -238,102 +233,71 @@
       .replace(/"/g, "&quot;");
   }
 
-  function renderTopicRow(displayNum, topic, showChapterSub) {
-    const e = getEntry(topic.id);
-    const allDone = e.theory && e.pyqs && e.revise;
+  function matchesFilter(subjectKey, ch) {
+    const id = chapterId(subjectKey, ch.rank);
+    const e = getEntry(id);
+    const isAllDone = e.theory && e.pyqs && e.revise;
 
-    return `
-      <div class="topic-row ${allDone ? "all-done" : ""}" data-topic-row="${topic.id}">
-        <div class="topic-num">${displayNum}</div>
-        <div class="topic-info">
-          <div class="topic-name">${escapeHtml(topic.name)}</div>
-          ${
-            showChapterSub
-              ? `<div class="topic-submeta">
-                   <span>Ch. ${topic.chapterRank} · ${escapeHtml(topic.chapterName)}</span>
-                   <span class="cls-badge ${topic.cls === "XI+XII" ? "cls-split" : ""}">${topic.cls}</span>
-                 </div>`
-              : ""
-          }
-        </div>
-        <div class="check-group">
-          <label class="check-cell">
-            <input type="checkbox" data-topic-id="${topic.id}" data-field="theory" ${e.theory ? "checked" : ""} />
-            <span class="mobile-check-label">Theory</span>
-          </label>
-          <label class="check-cell">
-            <input type="checkbox" data-topic-id="${topic.id}" data-field="pyqs" ${e.pyqs ? "checked" : ""} />
-            <span class="mobile-check-label">PYQ's</span>
-          </label>
-          <label class="check-cell">
-            <input type="checkbox" data-topic-id="${topic.id}" data-field="revise" ${e.revise ? "checked" : ""} />
-            <span class="mobile-check-label">Revise</span>
-          </label>
-        </div>
-      </div>
-    `;
+    if (state.filter === "completed" && !isAllDone) return false;
+    if (state.filter === "pending" && isAllDone) return false;
+    if (state.filter === "XI" && !ch.cls.includes("XI")) return false;
+    if (state.filter === "XII" && !ch.cls.includes("XII")) return false;
+
+    if (state.search.trim()) {
+      const q = state.search.trim().toLowerCase();
+      const hay = `${ch.rank} ${ch.name} ${ch.cls}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+
+    return true;
   }
 
   function renderSubjectChecklist(subjectKey) {
     applySubjectTheme(subjectKey);
     updateSubjectHeader(subjectKey);
 
-    const sub = window.SYLLABUS_DATA[subjectKey];
-    let html = "";
+    const chapters = window.SYLLABUS_DATA[subjectKey].chapters;
+    const filtered = chapters.filter((ch) => matchesFilter(subjectKey, ch));
 
-    if (state.viewMode === "chapter") {
-      let seq = 0;
-      let visibleCount = 0;
+    if (filtered.length === 0) {
+      checklistBody.innerHTML = `<div class="empty-state">No chapters match your current search or filter.</div>`;
+      return;
+    }
 
-      for (const ch of sub.chapters) {
-        const chapterTopics = ch.topics.map((t) => {
-          seq += 1;
-          return {
-            seq,
-            id: topicId(subjectKey, t.rank),
-            rank: t.rank,
-            name: t.name,
-            chapterRank: ch.rank,
-            chapterName: ch.name,
-            cls: ch.cls,
-            weightage: ch.weightage
-          };
-        });
+    checklistBody.innerHTML = filtered
+      .map((ch) => {
+        const id = chapterId(subjectKey, ch.rank);
+        const e = getEntry(id);
+        const allDone = e.theory && e.pyqs && e.revise;
 
-        const filtered = chapterTopics.filter(matchesFilter);
-        if (filtered.length === 0) continue;
-        visibleCount += filtered.length;
-
-        html += `
-          <div class="chapter-band">
-            <div class="chapter-band-title">Ch. ${ch.rank} · ${escapeHtml(ch.name)}</div>
-            <div class="chapter-band-meta">
-              <span>${ch.weightage}</span>
+        return `
+          <div class="chapter-row ${allDone ? "all-done" : ""}" data-chapter-row="${id}">
+            <div class="chapter-num">${ch.rank}</div>
+            <div class="chapter-info">
+              <div class="chapter-name">${escapeHtml(ch.name)}</div>
+            </div>
+            <div class="chapter-meta">
               <span class="cls-badge ${ch.cls === "XI+XII" ? "cls-split" : ""}">${ch.cls}</span>
+              <span class="wt-text">${ch.weightage}</span>
+            </div>
+            <div class="check-group">
+              <label class="check-cell">
+                <input type="checkbox" data-chapter-id="${id}" data-field="theory" ${e.theory ? "checked" : ""} />
+                <span class="mobile-check-label">Theory</span>
+              </label>
+              <label class="check-cell">
+                <input type="checkbox" data-chapter-id="${id}" data-field="pyqs" ${e.pyqs ? "checked" : ""} />
+                <span class="mobile-check-label">PYQ's</span>
+              </label>
+              <label class="check-cell">
+                <input type="checkbox" data-chapter-id="${id}" data-field="revise" ${e.revise ? "checked" : ""} />
+                <span class="mobile-check-label">Revise</span>
+              </label>
             </div>
           </div>
         `;
-
-        for (const t of filtered) {
-          html += renderTopicRow(t.seq, t, false);
-        }
-      }
-
-      if (visibleCount === 0) {
-        html = `<div class="empty-state">No topics match your current search or filter.</div>`;
-      }
-    } else {
-      const flat = getAllSubjectTopics(subjectKey).sort((a, b) => a.rank - b.rank);
-      const filtered = flat.filter(matchesFilter);
-
-      if (filtered.length === 0) {
-        html = `<div class="empty-state">No topics match your current search or filter.</div>`;
-      } else {
-        html = filtered.map((t) => renderTopicRow(t.rank, t, true)).join("");
-      }
-    }
-
-    checklistBody.innerHTML = html;
+      })
+      .join("");
   }
 
   function switchView(view) {
@@ -351,152 +315,122 @@
       viewOverview.hidden = true;
       viewSubject.hidden = false;
       state.search = "";
-      topicSearchInput.value = "";
+      chapterSearchInput.value = "";
       renderSubjectChecklist(view);
     }
 
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  async function saveTopicToServer(id, entry) {
-    const labelSuffix = state.storageMode === "neon" ? "Neon DB" : "Saved";
+  async function saveChapterToServer(id, entry) {
     setSyncState("saving", "Saving...");
-
     try {
       const res = await fetch(`/api/progress/${encodeURIComponent(id)}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "x-access-code": state.accessCode
+          Authorization: `Bearer ${state.token}`
         },
         body: JSON.stringify(entry)
       });
 
+      if (res.status === 401) {
+        logout();
+        return;
+      }
       if (!res.ok) throw new Error("Save failed");
       const data = await res.json();
       if (data.storage) state.storageMode = data.storage;
       setSyncState("ok", state.storageMode === "neon" ? "Synced · Neon" : "Saved");
     } catch {
-      setSyncState("error", "Saved locally");
+      setSyncState("error", "Sync error");
     }
   }
 
-  async function loadProgressFromServer() {
-    const localData = loadLocalMirror();
+  async function enterApp() {
+    authScreen.hidden = true;
+    appShell.hidden = false;
+    userPill.textContent = `@${state.user ? state.user.username : "user"}`;
     setSyncState("saving", "Loading...");
 
     try {
       const res = await fetch("/api/progress", {
-        headers: { "x-access-code": state.accessCode }
+        headers: { Authorization: `Bearer ${state.token}` }
       });
 
       if (res.status === 401) {
-        lockApp();
+        logout();
         return;
       }
+      if (!res.ok) throw new Error("Failed to load progress");
 
-      if (!res.ok) throw new Error("Load failed");
       const data = await res.json();
+      state.progress = data.progress || {};
       state.storageMode = data.storage || "local";
-
-      const serverProgress = data.progress || {};
-      const serverHasData = Object.keys(serverProgress).length > 0;
-      const localHasData = Object.keys(localData).length > 0;
-
-      if (!serverHasData && localHasData) {
-        // Migrate existing local browser progress up to server / Neon
-        state.progress = localData;
-        await fetch("/api/progress/bulk", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-access-code": state.accessCode
-          },
-          body: JSON.stringify({ progress: localData })
-        });
-      } else {
-        state.progress = serverProgress;
-        saveLocalMirror();
-      }
-
       setSyncState("ok", state.storageMode === "neon" ? "Synced · Neon" : "Saved");
     } catch {
-      state.progress = localData;
-      setSyncState("error", "Local mode");
+      setSyncState("error", "Load error");
     }
 
     updateNavCounts();
-    if (state.currentView === "overview") {
-      renderOverview();
-    } else {
-      renderSubjectChecklist(state.currentView);
-    }
+    switchView("overview");
   }
 
-  async function unlockWithCode(code) {
-    gateError.hidden = true;
+  function logout() {
+    clearSession();
+    appShell.hidden = true;
+    authScreen.hidden = false;
+    authPassword.value = "";
+    authConfirm.value = "";
+    authError.hidden = true;
+    setAuthMode("login");
+    authUsername.focus();
+  }
+
+  // Event listeners
+  authTabs.forEach((btn) => {
+    btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
+  });
+
+  authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    authError.hidden = true;
+
+    const username = authUsername.value.trim();
+    const password = authPassword.value;
+
+    if (state.authMode === "register" && password !== authConfirm.value) {
+      showAuthError("Passwords do not match.");
+      return;
+    }
+
+    authSubmitBtn.disabled = true;
+    const endpoint = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+
     try {
-      const res = await fetch("/api/auth", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code })
+        body: JSON.stringify({ username, password })
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        gateError.textContent = "Incorrect access code. Please try again.";
-        gateError.hidden = false;
-        gateForm.classList.remove("shake");
-        void gateForm.offsetWidth;
-        gateForm.classList.add("shake");
-        gateInput.select();
+        showAuthError(data.error || "Authentication failed.");
         return;
       }
 
-      const data = await res.json();
-      state.accessCode = code;
+      saveSession(data.token, data.user);
       state.storageMode = data.storage || "local";
-      sessionStorage.setItem(SESSION_CODE_KEY, code);
-
-      gateScreen.hidden = true;
-      appShell.hidden = false;
-      await loadProgressFromServer();
-      switchView("overview");
+      await enterApp();
     } catch {
-      // Fallback check if server is momentarily unavailable
-      if (code === "2027") {
-        state.accessCode = code;
-        sessionStorage.setItem(SESSION_CODE_KEY, code);
-        gateScreen.hidden = true;
-        appShell.hidden = false;
-        state.progress = loadLocalMirror();
-        updateNavCounts();
-        switchView("overview");
-      } else {
-        gateError.textContent = "Could not verify code. Check server connection.";
-        gateError.hidden = false;
-      }
+      showAuthError("Network error. Please try again.");
+    } finally {
+      authSubmitBtn.disabled = false;
     }
-  }
-
-  function lockApp() {
-    sessionStorage.removeItem(SESSION_CODE_KEY);
-    state.accessCode = "";
-    appShell.hidden = true;
-    gateScreen.hidden = false;
-    gateInput.value = "";
-    gateError.hidden = true;
-    gateInput.focus();
-  }
-
-  // Event Listeners
-  gateForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const code = gateInput.value.trim();
-    if (!code) return;
-    unlockWithCode(code);
   });
 
-  lockBtn.addEventListener("click", lockApp);
+  logoutBtn.addEventListener("click", logout);
   brandHomeBtn.addEventListener("click", () => switchView("overview"));
 
   navTabs.forEach((tab) => {
@@ -509,21 +443,11 @@
     switchView(target.dataset.openSubject);
   });
 
-  topicSearchInput.addEventListener("input", () => {
-    state.search = topicSearchInput.value;
+  chapterSearchInput.addEventListener("input", () => {
+    state.search = chapterSearchInput.value;
     if (state.currentView !== "overview") {
       renderSubjectChecklist(state.currentView);
     }
-  });
-
-  segBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.viewMode = btn.dataset.mode;
-      segBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      if (state.currentView !== "overview") {
-        renderSubjectChecklist(state.currentView);
-      }
-    });
   });
 
   filterBtns.forEach((btn) => {
@@ -538,9 +462,9 @@
 
   checklistBody.addEventListener("change", (e) => {
     const cb = e.target;
-    if (!cb || cb.type !== "checkbox" || !cb.dataset.topicId) return;
+    if (!cb || cb.type !== "checkbox" || !cb.dataset.chapterId) return;
 
-    const id = cb.dataset.topicId;
+    const id = cb.dataset.chapterId;
     const field = cb.dataset.field;
     const entry = getEntry(id);
     entry[field] = cb.checked;
@@ -551,9 +475,7 @@
       state.progress[id] = entry;
     }
 
-    saveLocalMirror();
-
-    const row = checklistBody.querySelector(`[data-topic-row="${id}"]`);
+    const row = checklistBody.querySelector(`[data-chapter-row="${id}"]`);
     if (row) {
       row.classList.toggle("all-done", entry.theory && entry.pyqs && entry.revise);
     }
@@ -563,11 +485,13 @@
       updateSubjectHeader(state.currentView);
     }
 
-    saveTopicToServer(id, entry);
+    saveChapterToServer(id, entry);
   });
 
-  // Auto-resume within the same browser tab session
-  if (state.accessCode) {
-    unlockWithCode(state.accessCode);
-  }
+  // Auto-restore persistent session so the user's data is always visible
+  (async () => {
+    if (state.token && state.user) {
+      await enterApp();
+    }
+  })();
 })();
