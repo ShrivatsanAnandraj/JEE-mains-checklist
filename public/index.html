@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Main 2027 — Important Chapters & Topics Checklist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Decorative booklet-style soft mint circle -->
+  <div class="bg-orb" aria-hidden="true"></div>
+
+  <!-- Passcode Gate Screen -->
+  <div id="gate-screen" class="gate-screen">
+    <div class="gate-card">
+      <div class="pill-badge">JEE MAIN 2027</div>
+      <h1 class="gate-title">Important Chapters<br />&amp; Topics</h1>
+      <p class="gate-subtitle">
+        Personal revision checklist for Physics, Chemistry, and Mathematics.
+        Enter the access code to open your tracker.
+      </p>
+
+      <form id="gate-form" class="gate-form" autocomplete="off">
+        <label for="access-code-input" class="gate-label">Access Code</label>
+        <div class="gate-input-row">
+          <input
+            id="access-code-input"
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="Enter code"
+            required
+            autofocus
+          />
+          <button type="submit" id="gate-submit-btn" class="btn-primary">Unlock</button>
+        </div>
+        <p id="gate-error" class="gate-error" role="alert" hidden></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand" id="brand-home-btn" type="button" aria-label="Go to Overview">
+          <span class="brand-badge">JEE MAIN 2027</span>
+          <span class="brand-title">Topics Checklist</span>
+        </button>
+
+        <nav class="nav-tabs" aria-label="Subject Navigation">
+          <button class="nav-tab active" data-view="overview" type="button">
+            <span>Overview</span>
+          </button>
+          <button class="nav-tab" data-view="physics" type="button">
+            <span class="dot dot-physics"></span>
+            <span>Physics</span>
+            <span class="nav-count" id="nav-count-physics">0/119</span>
+          </button>
+          <button class="nav-tab" data-view="chemistry" type="button">
+            <span class="dot dot-chemistry"></span>
+            <span>Chemistry</span>
+            <span class="nav-count" id="nav-count-chemistry">0/142</span>
+          </button>
+          <button class="nav-tab" data-view="mathematics" type="button">
+            <span class="dot dot-mathematics"></span>
+            <span>Mathematics</span>
+            <span class="nav-count" id="nav-count-mathematics">0/65</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="sync-pill" id="sync-pill" title="Persistence status">
+            <span class="sync-dot"></span>
+            <span id="sync-text">Saved</span>
+          </div>
+          <button id="lock-btn" class="btn-ghost" type="button" title="Lock checklist">
+            Lock
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic Page Content -->
+    <main class="main-container">
+      <!-- Overview Page -->
+      <section id="view-overview" class="view-section">
+        <div class="hero-block">
+          <div class="pill-badge">JEE MAIN 2027</div>
+          <h1 class="hero-title">Important Chapters &amp; Topics</h1>
+          <p class="hero-subtitle">
+            Track your preparation across all <strong>87 chapters</strong> and <strong>326 topics</strong> in Physics, Chemistry, and Mathematics with <strong>Theory</strong>, <strong>PYQ's</strong>, and <strong>Revise</strong> checklists.
+          </p>
+        </div>
+
+        <!-- Global Progress Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Theory Done</div>
+            <div class="stat-value"><span id="ov-theory-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="progress-track"><div id="ov-theory-bar" class="progress-fill fill-navy"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">PYQ's Solved</div>
+            <div class="stat-value"><span id="ov-pyqs-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="progress-track"><div id="ov-pyqs-bar" class="progress-fill fill-teal"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Revised</div>
+            <div class="stat-value"><span id="ov-revise-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="progress-track"><div id="ov-revise-bar" class="progress-fill fill-amber"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Fully Completed</div>
+            <div class="stat-value"><span id="ov-all-done">0</span> <span class="stat-total">/ 326</span></div>
+            <div class="progress-track"><div id="ov-all-bar" class="progress-fill fill-orange"></div></div>
+          </div>
+        </div>
+
+        <!-- Booklet Cover-Style Subject Table -->
+        <div class="overview-table-card">
+          <div class="overview-table-header">
+            <span>SUBJECT</span>
+            <span class="col-num">CHAPTERS</span>
+            <span class="col-num">TOPICS</span>
+            <span class="col-progress">CHECKLIST PROGRESS</span>
+            <span class="col-action"></span>
+          </div>
+          <div id="overview-subject-rows"></div>
+          <div class="overview-table-footer">
+            <span class="total-label">TOTAL</span>
+            <span class="col-num total-num">87</span>
+            <span class="col-num total-num">326</span>
+            <span class="col-progress total-pct" id="ov-total-pct">0% overall</span>
+            <span class="col-action"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subject Checklist Page (reused for Physics / Chemistry / Mathematics) -->
+      <section id="view-subject" class="view-section" hidden>
+        <div class="subject-header-card" id="subject-header-card">
+          <div class="subject-header-top">
+            <div>
+              <div class="subject-kicker" id="subject-kicker">JEE MAIN 2027 · CHECKLIST</div>
+              <h1 class="subject-title" id="subject-title">Physics</h1>
+            </div>
+            <div class="subject-metrics">
+              <div class="metric-chip">
+                <span class="metric-label">Theory</span>
+                <strong id="sub-theory-count">0 / 119</strong>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">PYQ's</span>
+                <strong id="sub-pyqs-count">0 / 119</strong>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">Revise</span>
+                <strong id="sub-revise-count">0 / 119</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="subject-progress-row">
+            <div class="progress-track progress-track-lg">
+              <div id="subject-progress-fill" class="progress-fill"></div>
+            </div>
+            <span class="subject-progress-pct" id="subject-progress-pct">0%</span>
+          </div>
+        </div>
+
+        <!-- Controls Bar -->
+        <div class="controls-bar">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="topic-search"
+              placeholder="Search topic or chapter..."
+              aria-label="Search topics"
+            />
+          </div>
+
+          <div class="control-group" role="group" aria-label="View mode">
+            <button type="button" class="seg-btn active" data-mode="chapter">By Chapter</button>
+            <button type="button" class="seg-btn" data-mode="numbered">By Number (1–N)</button>
+          </div>
+
+          <div class="control-group" role="group" aria-label="Filter topics">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+            <button type="button" class="filter-btn" data-filter="completed">Completed</button>
+            <button type="button" class="filter-btn" data-filter="XI">XI</button>
+            <button type="button" class="filter-btn" data-filter="XII">XII</button>
+          </div>
+        </div>
+
+        <!-- Checklist Table -->
+        <div class="checklist-card" id="checklist-card">
+          <div class="checklist-head" id="checklist-head">
+            <div class="col-no">#</div>
+            <div class="col-topic">Topic</div>
+            <div class="col-checks">
+              <span>Theory</span>
+              <span>PYQ's</span>
+              <span>Revise</span>
+            </div>
+          </div>
+          <div id="checklist-body" class="checklist-body"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/data/syllabus.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

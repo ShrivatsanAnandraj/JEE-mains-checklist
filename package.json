@@ -1,0 +1,14 @@
+{
+  "name": "jee-main-2027-checklist",
+  "version": "1.0.0",
+  "description": "JEE Main 2027 Important Chapters & Topics Checklist with Neon PostgreSQL persistence",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  }
+}
