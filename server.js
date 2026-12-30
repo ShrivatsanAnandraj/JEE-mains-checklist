@@ -8,15 +8,17 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const ACCESS_CODE = String(process.env.ACCESS_CODE || "2027").trim();
 const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
-const DATA_DIR = path.join(__dirname, "data");
-const LOCAL_FILE = path.join(DATA_DIR, "progress.json");
+const DATA_DIR = IS_VERCEL ? "/tmp" : path.join(__dirname, "data");
+const LOCAL_FILE = path.join(DATA_DIR, "jee2027-progress.json");
 
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 let pool = null;
 let storageMode = "local";
+let initPromise = null;
 
 function ensureLocalFile() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -46,14 +48,17 @@ async function initDatabase() {
   if (!DATABASE_URL) {
     storageMode = "local";
     ensureLocalFile();
-    console.log("Storage mode: Local file (data/progress.json). Add DATABASE_URL to .env to enable Neon PostgreSQL.");
+    console.log("Storage mode: Local file. Add DATABASE_URL to enable Neon PostgreSQL.");
     return;
   }
 
   try {
     pool = new Pool({
       connectionString: DATABASE_URL,
-      ssl: { rejectUnauthorized: false }
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 10000
     });
 
     await pool.query(`
@@ -76,6 +81,13 @@ async function initDatabase() {
   }
 }
 
+function ensureDbReady() {
+  if (!initPromise) {
+    initPromise = initDatabase();
+  }
+  return initPromise;
+}
+
 function requireAccessCode(req, res, next) {
   const code = String(req.headers["x-access-code"] || "").trim();
   if (code !== ACCESS_CODE) {
@@ -84,7 +96,8 @@ function requireAccessCode(req, res, next) {
   next();
 }
 
-app.post("/api/auth", (req, res) => {
+app.post("/api/auth", async (req, res) => {
+  await ensureDbReady();
   const code = String((req.body && req.body.code) || "").trim();
   if (code === ACCESS_CODE) {
     return res.json({ ok: true, storage: storageMode });
@@ -92,12 +105,15 @@ app.post("/api/auth", (req, res) => {
   return res.status(401).json({ ok: false, error: "Incorrect access code. Please try again." });
 });
 
-app.get("/api/status", (req, res) => {
+app.get("/api/status", async (req, res) => {
+  await ensureDbReady();
   res.json({ ok: true, storage: storageMode });
 });
 
 app.get("/api/progress", requireAccessCode, async (req, res) => {
   try {
+    await ensureDbReady();
+
     if (storageMode === "neon" && pool) {
       const result = await pool.query(
         "SELECT topic_id, theory, pyqs, revise FROM topic_progress"
@@ -132,6 +148,8 @@ app.put("/api/progress/:topicId", requireAccessCode, async (req, res) => {
   const revise = Boolean(req.body && req.body.revise);
 
   try {
+    await ensureDbReady();
+
     if (storageMode === "neon" && pool) {
       await pool.query(
         `
@@ -170,6 +188,8 @@ app.post("/api/progress/bulk", requireAccessCode, async (req, res) => {
   }
 
   try {
+    await ensureDbReady();
+
     if (storageMode === "neon" && pool) {
       const client = await pool.connect();
       try {
@@ -222,13 +242,17 @@ app.post("/api/progress/bulk", requireAccessCode, async (req, res) => {
   }
 });
 
-// Fallback to index.html for SPA routes
+// Fallback to index.html for SPA routes when running locally
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-initDatabase().then(() => {
-  app.listen(PORT, () => {
-    console.log(`JEE Main 2027 Checklist running at http://localhost:${PORT}`);
+if (require.main === module) {
+  ensureDbReady().then(() => {
+    app.listen(PORT, () => {
+      console.log(`JEE Main 2027 Checklist running at http://localhost:${PORT}`);
+    });
   });
-});
+}
+
+module.exports = app;
